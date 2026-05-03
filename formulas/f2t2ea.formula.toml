@@ -1,0 +1,70 @@
+# F2T2EA — Find / Fix / Track / Target / Engage / Assess kill-chain molecule.
+# Drop this into <gt-hq>/formulas/ (or `gt formula install`) and the Mayor will
+# instantiate one Convoy per track of interest, advancing through the steps as
+# crew members post their mailbox events.
+
+name = "f2t2ea"
+description = "F2T2EA kill-chain ledger for BattleSpace C2."
+version = "0.1.0"
+authors = ["BattleSpace"]
+default_convoy_prefix = "kc"
+
+[settings]
+human_in_the_loop = true
+require_refinery_approval_at = ["engage"]
+
+# Each step has:
+#   - assignee: which crew member (gastown role) is responsible
+#   - on_event:  the mailbox message-type that completes the step
+#   - timeout_s: escalate to Mayor if not satisfied within this window
+
+[[steps]]
+id = "find"
+title = "Find"
+assignee = "fusion-agent"
+on_event = "DETECTION"
+timeout_s = 300
+description = "Initial detection from any sensor (AIS, EO, IR, RF, radar)."
+
+[[steps]]
+id = "fix"
+title = "Fix"
+assignee = "fusion-agent"
+on_event = "CORRELATED"
+timeout_s = 120
+require_confidence = 0.6
+description = "Multi-sensor correlation produces a single track with location and ID."
+
+[[steps]]
+id = "track"
+title = "Track"
+assignee = "sensor-tasker"
+on_event = "TASKING_COMPLETE"
+timeout_s = 600
+description = "Maintain custody. Tasker keeps eyes on the target across modalities."
+
+[[steps]]
+id = "target"
+title = "Target"
+assignee = "intel-analyst"
+on_event = "RECOMMENDED"
+timeout_s = 300
+require_classification = ["HOSTILE", "UNKNOWN"]
+description = "Classify and produce an engagement recommendation."
+
+[[steps]]
+id = "engage"
+title = "Engage"
+assignee = "human"
+gate = "refinery"
+on_event = "OPERATOR_APPROVED"
+timeout_s = 0
+description = "HOLD-TO-APPROVE human authorization at the Refinery merge-gate."
+
+[[steps]]
+id = "assess"
+title = "Assess"
+assignee = "intel-analyst"
+on_event = "ASSESSMENT"
+timeout_s = 600
+description = "Battle-damage / outcome assessment, written back to the convoy."
