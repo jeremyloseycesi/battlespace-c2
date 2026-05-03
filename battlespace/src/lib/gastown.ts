@@ -3,7 +3,7 @@
 // (broadcast, nudge, remember, sling, convoy create, mq, wl post). When `gt`
 // or its HQ aren't available we degrade silently so the demo still flows.
 
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { spawnSync, type ChildProcess } from "node:child_process";
 import path from "node:path";
 import fs from "node:fs";
 import { EventEmitter } from "node:events";
@@ -65,26 +65,49 @@ export class GastownBridge extends EventEmitter {
     const poll = () => {
       const r = this.run(["trail", "--json", "--limit", "10"]);
       if (!r.ok) return;
-      try {
-        const items = JSON.parse(r.stdout || "null");
-        if (!Array.isArray(items)) return;
-        for (const obj of items) {
-          const sig = `${obj.ts ?? ""}|${obj.subject ?? obj.message ?? ""}`;
-          if (sig === last) continue;
-          last = sig;
-          onEvent({
-            ts: obj.ts ?? new Date().toISOString(),
-            actor: obj.author ?? obj.actor ?? "gastown",
-            kind: obj.kind ?? obj.type ?? "trail",
-            message: obj.subject ?? obj.message,
-            raw: JSON.stringify(obj).slice(0, 400),
-          });
-        }
-      } catch {/* noop */}
+      this.processTrailItems(r.stdout, last, onEvent, (newLast) => { last = newLast; });
     };
     const i = setInterval(poll, 5000);
     // store a fake ChildProcess-like object so stop works
     this.feedProc = { kill: () => clearInterval(i) } as unknown as ChildProcess;
+  }
+
+  /** Process trail items from JSON output. */
+  private processTrailItems(
+    stdout: string,
+    last: string,
+    onEvent: (ev: GtTrailEvent) => void,
+    updateLast: (newLast: string) => void
+  ) {
+    try {
+      const items = JSON.parse(stdout || "null");
+      if (!Array.isArray(items)) return;
+      
+      for (const obj of items) {
+        const event = this.createTrailEvent(obj, last);
+        if (event) {
+          updateLast(event.signature);
+          onEvent(event.data);
+        }
+      }
+    } catch {/* noop */}
+  }
+
+  /** Create a trail event from a raw object. */
+  private createTrailEvent(obj: any, last: string): { signature: string; data: GtTrailEvent } | null {
+    const sig = `${obj.ts ?? ""}|${obj.subject ?? obj.message ?? ""}`;
+    if (sig === last) return null;
+    
+    return {
+      signature: sig,
+      data: {
+        ts: obj.ts ?? new Date().toISOString(),
+        actor: obj.author ?? obj.actor ?? "gastown",
+        kind: obj.kind ?? obj.type ?? "trail",
+        message: obj.subject ?? obj.message,
+        raw: JSON.stringify(obj).slice(0, 400),
+      }
+    };
   }
 
   stopFeed() {

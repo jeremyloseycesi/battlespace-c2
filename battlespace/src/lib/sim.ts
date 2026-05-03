@@ -212,6 +212,101 @@ function makeDarkVessel(): Track {
   };
 }
 
+function updateTrackPosition(t: Track, dt: number): void {
+  const distNm = (t.speed_kn * dt) / 3600;
+  const next = nmOffset(t.lat, t.lon, t.course_deg, distNm);
+  t.lat = next.lat;
+  t.lon = next.lon;
+  t.ts = new Date().toISOString();
+}
+
+function updateTrackHistory(t: Track): void {
+  if (t.history.length === 0 || Math.random() < 0.25) {
+    t.history.push({ lat: t.lat, lon: t.lon, ts: t.ts });
+    if (t.history.length > 80) t.history.shift();
+  }
+}
+
+function maybeAdjustTrackCourse(t: Track): void {
+  if (t.affiliation !== "UNKNOWN" && Math.random() < 0.02) {
+    t.course_deg = (t.course_deg + rand(-15, 15) + 360) % 360;
+  }
+}
+
+function generateAISDetection(t: Track): Detection | null {
+  if (t.contributing_sensors.includes("ais") && Math.random() < 0.4) {
+    return {
+      id: `det-${nanoid(6)}`,
+      ts: t.ts,
+      sensor: "ais",
+      lat: t.lat,
+      lon: t.lon,
+      speed_kn: t.speed_kn,
+      course_deg: t.course_deg,
+      raw: { mmsi: t.label?.split("/")?.[1] },
+    };
+  }
+  return null;
+}
+
+function processTrackUpdates(state: SimState, dt: number, detections: Detection[]): void {
+  for (const t of state.tracks.values()) {
+    updateTrackPosition(t, dt);
+    updateTrackHistory(t);
+    maybeAdjustTrackCourse(t);
+    
+    const detection = generateAISDetection(t);
+    if (detection) {
+      detections.push(detection);
+    }
+  }
+}
+
+function updateDronePosition(d: Drone, dt: number): void {
+  const moveNm = (10 * dt) / 3600; // 10 kn cruise
+  const next = nmOffset(d.lat, d.lon, d.heading_deg, moveNm);
+  d.lat = next.lat;
+  d.lon = next.lon;
+  d.heading_deg = (d.heading_deg + (Math.random() < 0.3 ? 30 : 0)) % 360;
+  d.battery_pct = Math.max(15, d.battery_pct - dt * 0.2);
+  d.alt_m = 35;
+  d.history.push({ lat: d.lat, lon: d.lon, ts: new Date().toISOString() });
+  if (d.history.length > 200) d.history.shift();
+}
+
+function generateDroneEODetections(d: Drone, tracks: Map<string, Track>, detections: Detection[]): void {
+  for (const t of tracks.values()) {
+    const dx = (t.lat - d.lat) * 60;
+    const dy = (t.lon - d.lon) * 60 * Math.cos((t.lat * Math.PI) / 180);
+    const dist = Math.hypot(dx, dy); // NM
+    if (dist < 1.5 && Math.random() < 0.5) {
+      detections.push({
+        id: `det-${nanoid(6)}`,
+        ts: new Date().toISOString(),
+        sensor: "eo",
+        lat: t.lat + (Math.random() - 0.5) * 0.0008,
+        lon: t.lon + (Math.random() - 0.5) * 0.0008,
+        raw: { drone: d.id, target_track_hint: t.id, dist_nm: dist },
+      });
+    }
+  }
+}
+
+function processDroneUpdates(state: SimState, dt: number, detections: Detection[]): void {
+  for (const d of state.drones.values()) {
+    if (d.state === "PATTERN" || d.state === "EN_ROUTE") {
+      updateDronePosition(d, dt);
+      generateDroneEODetections(d, state.tracks, detections);
+    }
+  }
+}
+
+function updateCrewHeartbeats(crew: CrewMember[]): void {
+  for (const c of crew) {
+    c.last_heartbeat = new Date().toISOString();
+  }
+}
+
 // Advance the world by `dtMs` milliseconds.
 export function tick(state: SimState, dtMs: number): {
   detections: Detection[];
@@ -223,69 +318,9 @@ export function tick(state: SimState, dtMs: number): {
   const newActions: ActionStreamCard[] = [];
   const dt = dtMs / 1000;
 
-  // Move every track along its course.
-  for (const t of state.tracks.values()) {
-    const distNm = (t.speed_kn * dt) / 3600;
-    const next = nmOffset(t.lat, t.lon, t.course_deg, distNm);
-    t.lat = next.lat;
-    t.lon = next.lon;
-    t.ts = new Date().toISOString();
-    if (t.history.length === 0 || Math.random() < 0.25) {
-      t.history.push({ lat: t.lat, lon: t.lon, ts: t.ts });
-      if (t.history.length > 80) t.history.shift();
-    }
-    // Neutrals occasionally turn slightly
-    if (t.affiliation !== "UNKNOWN" && Math.random() < 0.02) {
-      t.course_deg = (t.course_deg + rand(-15, 15) + 360) % 360;
-    }
-    // AIS detection emission for AIS-equipped tracks
-    if (t.contributing_sensors.includes("ais") && Math.random() < 0.4) {
-      detections.push({
-        id: `det-${nanoid(6)}`,
-        ts: t.ts,
-        sensor: "ais",
-        lat: t.lat,
-        lon: t.lon,
-        speed_kn: t.speed_kn,
-        course_deg: t.course_deg,
-        raw: { mmsi: t.label?.split("/")?.[1] },
-      });
-    }
-  }
-
-  // Drones step
-  for (const d of state.drones.values()) {
-    if (d.state === "PATTERN" || d.state === "EN_ROUTE") {
-      const moveNm = (10 * dt) / 3600; // 10 kn cruise
-      const next = nmOffset(d.lat, d.lon, d.heading_deg, moveNm);
-      d.lat = next.lat;
-      d.lon = next.lon;
-      d.heading_deg = (d.heading_deg + (Math.random() < 0.3 ? 30 : 0)) % 360;
-      d.battery_pct = Math.max(15, d.battery_pct - dt * 0.2);
-      d.alt_m = 35;
-      d.history.push({ lat: d.lat, lon: d.lon, ts: new Date().toISOString() });
-      if (d.history.length > 200) d.history.shift();
-      // EO detections of nearby tracks
-      for (const t of state.tracks.values()) {
-        const dx = (t.lat - d.lat) * 60;
-        const dy = (t.lon - d.lon) * 60 * Math.cos((t.lat * Math.PI) / 180);
-        const dist = Math.hypot(dx, dy); // NM
-        if (dist < 1.5 && Math.random() < 0.5) {
-          detections.push({
-            id: `det-${nanoid(6)}`,
-            ts: new Date().toISOString(),
-            sensor: "eo",
-            lat: t.lat + (Math.random() - 0.5) * 0.0008,
-            lon: t.lon + (Math.random() - 0.5) * 0.0008,
-            raw: { drone: d.id, target_track_hint: t.id, dist_nm: dist },
-          });
-        }
-      }
-    }
-  }
-
-  // Crew heartbeats
-  for (const c of state.crew) c.last_heartbeat = new Date().toISOString();
+  processTrackUpdates(state, dt, detections);
+  processDroneUpdates(state, dt, detections);
+  updateCrewHeartbeats(state.crew);
 
   return {
     detections,
