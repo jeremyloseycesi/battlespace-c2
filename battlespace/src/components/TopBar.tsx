@@ -57,7 +57,7 @@ export function TopBar() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
     <div className="flex items-baseline gap-1.5">
       <span className="text-[var(--fg-faint)] text-[10px] uppercase tracking-wider">{label}</span>
@@ -66,7 +66,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Pill({ icon, on, label }: { icon: React.ReactNode; on: boolean; label: string }) {
+function Pill({ icon, on, label }: Readonly<{ icon: React.ReactNode; on: boolean; label: string }>) {
   return (
     <span className={`mono text-[11px] inline-flex items-center gap-1.5 px-2 py-1 panel ${on ? "text-[var(--fg)]" : "text-[var(--fg-faint)]"}`}>
       <span className={`dot ${on ? "online" : "offline"}`} />

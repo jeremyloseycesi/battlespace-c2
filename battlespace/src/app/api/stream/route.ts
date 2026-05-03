@@ -37,8 +37,8 @@ export async function GET() {
       // Will be cleaned up when client disconnects via cancel()
       (controller as unknown as { __cleanup?: () => void }).__cleanup = close;
     },
-    cancel(reason) {
-      void reason;
+    cancel() {
+      // Cleanup handled by __cleanup property
     },
   });
 

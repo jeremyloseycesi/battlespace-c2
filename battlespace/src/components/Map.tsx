@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import DeckGL from "@deck.gl/react";
-import { ScatterplotLayer, IconLayer, LineLayer, PolygonLayer, TextLayer } from "@deck.gl/layers";
+import { ScatterplotLayer, LineLayer, PolygonLayer, TextLayer } from "@deck.gl/layers";
 import { HeatmapLayer } from "@deck.gl/aggregation-layers";
 import type { Track, Drone, SensorAsset } from "@/lib/types";
 import { useStore } from "@/lib/store";
@@ -11,9 +11,9 @@ import { useStore } from "@/lib/store";
 const DARK_STYLE = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
 
 type Props = {
-  tracks: Track[];
-  drones: Drone[];
-  sensors: SensorAsset[];
+  readonly tracks: Track[];
+  readonly drones: Drone[];
+  readonly sensors: SensorAsset[];
 };
 
 const VIEW = {
@@ -247,7 +247,7 @@ export function TacticalMap({ tracks, drones, sensors }: Props) {
   );
 }
 
-function MapHud({ view, setView }: { view: typeof VIEW; setView: (v: typeof VIEW) => void }) {
+function MapHud({ view, setView }: { readonly view: typeof VIEW; readonly setView: (v: typeof VIEW) => void }) {
   return (
     <>
       <div className="absolute left-3 top-3 panel px-2.5 py-1.5 mono text-[11px] text-[var(--fg-dim)] flex gap-3">

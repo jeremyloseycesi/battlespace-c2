@@ -104,7 +104,7 @@ export function ApprovalModal() {
   );
 }
 
-function Section({ label, children, tint = "text-[var(--fg)]" }: { label: string; children: React.ReactNode; tint?: string }) {
+function Section({ label, children, tint = "text-[var(--fg)]" }: Readonly<{ label: string; children: React.ReactNode; tint?: string }>) {
   return (
     <div>
       <div className="text-[10px] tracking-[0.18em] uppercase text-[var(--fg-faint)]">{label}</div>

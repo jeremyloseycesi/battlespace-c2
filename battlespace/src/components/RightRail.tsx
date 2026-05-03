@@ -25,7 +25,7 @@ export function RightRail() {
         <div className="flex flex-col">
           <TrackHeader t={track} />
           <ConfidenceBar t={track} />
-          <KV pairs={[
+          <KeyValue pairs={[
             ["LAT/LON", `${track.lat.toFixed(4)}, ${track.lon.toFixed(4)}`],
             ["SOG/COG", `${track.speed_kn.toFixed(1)} kn / ${Math.round(track.course_deg).toString().padStart(3, "0")}°`],
             ["AFFIL", track.affiliation],
@@ -76,11 +76,16 @@ function Empty() {
   );
 }
 
-function TrackHeader({ t }: { t: Track }) {
-  const accent =
-    t.affiliation === "HOSTILE"  ? "var(--hostile)"  :
-    t.affiliation === "FRIENDLY" ? "var(--friendly)" :
-    t.affiliation === "UNKNOWN"  ? "var(--unknown)"  : "var(--neutral)";
+function TrackHeader({ t }: { readonly t: Track }) {
+  const getAccentColor = (affiliation: string) => {
+    if (affiliation === "HOSTILE") return "var(--hostile)";
+    if (affiliation === "FRIENDLY") return "var(--friendly)";
+    if (affiliation === "UNKNOWN") return "var(--unknown)";
+    return "var(--neutral)";
+  };
+  
+  const accent = getAccentColor(t.affiliation);
+  
   return (
     <div className="px-3 py-3 flex items-center gap-3 border-b border-[var(--line)]">
       <span className="dot" style={{ background: accent, boxShadow: `0 0 12px ${accent}`, width: 12, height: 12 }} />
@@ -98,11 +103,17 @@ function TrackHeader({ t }: { t: Track }) {
   );
 }
 
-function ConfidenceBar({ t }: { t: Track }) {
+function ConfidenceBar({ t }: { readonly t: Track }) {
   const pct = Math.max(0, Math.min(1, t.confidence));
-  const accent =
-    t.affiliation === "HOSTILE"  ? "var(--hostile)"  :
-    t.affiliation === "UNKNOWN"  ? "var(--unknown)"  : "var(--friendly)";
+  
+  const getAccentColor = (affiliation: string) => {
+    if (affiliation === "HOSTILE") return "var(--hostile)";
+    if (affiliation === "UNKNOWN") return "var(--unknown)";
+    return "var(--friendly)";
+  };
+  
+  const accent = getAccentColor(t.affiliation);
+  
   return (
     <div className="px-3 py-2 border-b border-[var(--line)]">
       <div className="flex items-center justify-between mono text-[10px] uppercase tracking-[0.18em] text-[var(--fg-faint)]">
@@ -116,7 +127,7 @@ function ConfidenceBar({ t }: { t: Track }) {
   );
 }
 
-function KV({ pairs }: { pairs: Array<[string, string]> }) {
+function KeyValue({ pairs }: { readonly pairs: ReadonlyArray<readonly [string, string]> }) {
   return (
     <dl className="grid grid-cols-[90px_1fr] gap-x-2 gap-y-1 px-3 py-2 mono text-[11px] border-b border-[var(--line)]">
       {pairs.map(([k, v]) => (
@@ -129,11 +140,15 @@ function KV({ pairs }: { pairs: Array<[string, string]> }) {
   );
 }
 
-function DronePanel({ d }: { d: Drone }) {
-  const stateColor =
-    d.state === "PATTERN" || d.state === "EN_ROUTE" ? "text-[var(--magenta)]" :
-    d.state === "RTB" || d.state === "LOITER" ? "text-[var(--amber)]" :
-    "text-[var(--fg-dim)]";
+function DronePanel({ d }: { readonly d: Drone }) {
+  const getStateColor = (state: string) => {
+    if (state === "PATTERN" || state === "EN_ROUTE") return "text-[var(--magenta)]";
+    if (state === "RTB" || state === "LOITER") return "text-[var(--amber)]";
+    return "text-[var(--fg-dim)]";
+  };
+  
+  const stateColor = getStateColor(d.state);
+  
   return (
     <div className="grid grid-cols-2">
       <div className="col-span-2 p-3 border-b border-[var(--line)] grid grid-cols-2 gap-2">
@@ -155,7 +170,7 @@ function DronePanel({ d }: { d: Drone }) {
   );
 }
 
-function DroneStat({ icon, label, value, valueClass = "text-[var(--fg)]" }: { icon: React.ReactNode; label: string; value: string; valueClass?: string }) {
+function DroneStat({ icon, label, value, valueClass = "text-[var(--fg)]" }: { readonly icon: React.ReactNode; readonly label: string; readonly value: string; readonly valueClass?: string }) {
   return (
     <div className="px-3 py-2 border-r border-b border-[var(--line)] last:border-r-0 flex items-center gap-2">
       <span className="text-[var(--fg-faint)]">{icon}</span>
@@ -167,7 +182,7 @@ function DroneStat({ icon, label, value, valueClass = "text-[var(--fg)]" }: { ic
   );
 }
 
-function ConvoyPanel({ c }: { c: Convoy }) {
+function ConvoyPanel({ c }: { readonly c: Convoy }) {
   return (
     <div className="px-3 py-2">
       <div className="mono text-[10px] uppercase tracking-[0.18em] text-[var(--fg-faint)] flex items-center gap-2">

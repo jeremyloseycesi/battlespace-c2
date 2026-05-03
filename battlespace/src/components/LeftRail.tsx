@@ -46,7 +46,7 @@ export function LeftRail() {
 
 function Section({
   title, count, icon, children,
-}: { title: string; count?: number; icon?: React.ReactNode; children: React.ReactNode }) {
+}: Readonly<{ title: string; count?: number; icon?: React.ReactNode; children: React.ReactNode }>) {
   return (
     <section className="flex flex-col flex-1 min-h-0 border-b border-[var(--line)]">
       <header className="h-7 px-3 flex items-center gap-2 text-[10px] tracking-[0.18em] text-[var(--fg-faint)] uppercase">
@@ -59,14 +59,31 @@ function Section({
   );
 }
 
-function TrackRow({ t, active, onClick }: { t: Track; active: boolean; onClick: () => void }) {
-  const accent =
-    t.affiliation === "HOSTILE"  ? "var(--hostile)"  :
-    t.affiliation === "FRIENDLY" ? "var(--friendly)" :
-    t.affiliation === "UNKNOWN"  ? "var(--unknown)"  : "var(--neutral)";
+function TrackRow({ t, active, onClick }: Readonly<{ t: Track; active: boolean; onClick: () => void }>) {
+  let accent: string;
+  if (t.affiliation === "HOSTILE") {
+    accent = "var(--hostile)";
+  } else if (t.affiliation === "FRIENDLY") {
+    accent = "var(--friendly)";
+  } else if (t.affiliation === "UNKNOWN") {
+    accent = "var(--unknown)";
+  } else {
+    accent = "var(--neutral)";
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onClick();
+    }
+  };
+
   return (
     <li
       onClick={onClick}
+      onKeyDown={handleKeyDown}
+      role="button"
+      tabIndex={0}
       className={`relative cursor-pointer px-3 py-2 group hover:bg-[var(--bg-elev-2)] ${active ? "bg-[var(--bg-elev-2)]" : ""}`}
     >
       <span style={{ background: accent }} className="absolute left-0 top-0 bottom-0 w-[2px] opacity-90" />
@@ -86,12 +103,14 @@ function TrackRow({ t, active, onClick }: { t: Track; active: boolean; onClick: 
   );
 }
 
-function CrewRow({ c }: { c: CrewMember }) {
+function CrewRow({ c }: Readonly<{ c: CrewMember }>) {
+  const displayTask = c.current_task ?? "idle";
+  
   return (
     <li className="px-3 py-1.5 flex items-center gap-2 hover:bg-[var(--bg-elev-2)]">
       <span className={`dot ${c.status}`} />
       <span className="mono text-[11px] text-[var(--fg)]">{c.role}</span>
-      <span className="mono text-[10px] text-[var(--fg-faint)] ml-auto truncate max-w-[110px]">{c.current_task ?? "idle"}</span>
+      <span className="mono text-[10px] text-[var(--fg-faint)] ml-auto truncate max-w-[110px]">{displayTask}</span>
     </li>
   );
 }

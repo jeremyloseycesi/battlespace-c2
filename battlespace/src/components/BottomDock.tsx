@@ -56,7 +56,20 @@ export function BottomDock() {
   );
 }
 
-function KillChain({ convoy }: { convoy?: Convoy }) {
+function getStepClassName(state: string): string {
+  if (state === "done") {
+    return "text-[var(--green)] border border-[var(--green)]/30";
+  }
+  if (state === "active") {
+    return "text-[var(--amber)] border border-[var(--amber)]/40 pulse-amber";
+  }
+  if (state === "blocked") {
+    return "text-[var(--red)] border border-[var(--red)]/40";
+  }
+  return "text-[var(--fg-faint)] border border-[var(--line)]";
+}
+
+function KillChain({ convoy }: Readonly<{ convoy?: Convoy }>) {
   const steps = convoy?.steps ?? [
     { id: "find", title: "Find", state: "pending" },
     { id: "fix", title: "Fix", state: "pending" },
@@ -74,15 +87,7 @@ function KillChain({ convoy }: { convoy?: Convoy }) {
       {steps.map((s, i) => (
         <span key={s.id} className="flex items-center gap-1">
           <span
-            className={`mono text-[11px] px-2 py-0.5 ${
-              s.state === "done"
-                ? "text-[var(--green)] border border-[var(--green)]/30"
-                : s.state === "active"
-                ? "text-[var(--amber)] border border-[var(--amber)]/40 pulse-amber"
-                : s.state === "blocked"
-                ? "text-[var(--red)] border border-[var(--red)]/40"
-                : "text-[var(--fg-faint)] border border-[var(--line)]"
-            }`}
+            className={`mono text-[11px] px-2 py-0.5 ${getStepClassName(s.state)}`}
             title={s.evidence ?? s.title}
           >
             {s.title.toUpperCase()}
@@ -94,7 +99,7 @@ function KillChain({ convoy }: { convoy?: Convoy }) {
   );
 }
 
-function ActionStream({ actions }: { actions: ActionStreamCard[] }) {
+function ActionStream({ actions }: Readonly<{ actions: ActionStreamCard[] }>) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -110,15 +115,18 @@ function ActionStream({ actions }: { actions: ActionStreamCard[] }) {
   );
 }
 
-function ActionCard({ a }: { a: ActionStreamCard }) {
-  const tint =
-    a.type === "RECOMMENDED" ? "text-[var(--unknown)]" :
-    a.type === "APPROVED"    ? "text-[var(--green)]"   :
-    a.type === "ESCALATED"   ? "text-[var(--red)]"     :
-    a.type === "CORRELATED"  ? "text-[var(--cyan)]"    :
-    a.type === "TASKED"      ? "text-[var(--magenta)]" :
-    a.type === "MAYOR"       ? "text-[var(--fg)]"      :
-                                "text-[var(--fg-dim)]";
+function getActionTint(type: string): string {
+  if (type === "RECOMMENDED") return "text-[var(--unknown)]";
+  if (type === "APPROVED") return "text-[var(--green)]";
+  if (type === "ESCALATED") return "text-[var(--red)]";
+  if (type === "CORRELATED") return "text-[var(--cyan)]";
+  if (type === "TASKED") return "text-[var(--magenta)]";
+  if (type === "MAYOR") return "text-[var(--fg)]";
+  return "text-[var(--fg-dim)]";
+}
+
+function ActionCard({ a }: Readonly<{ a: ActionStreamCard }>) {
+  const tint = getActionTint(a.type);
   return (
     <div className="grid grid-cols-[64px_120px_1fr] gap-2 mono text-[11px] leading-relaxed py-0.5">
       <span className="text-[var(--fg-faint)]">{new Date(a.ts).toLocaleTimeString(undefined, { hour12: false })}</span>
@@ -133,14 +141,14 @@ function ActionCard({ a }: { a: ActionStreamCard }) {
 
 function CommandBar({
   text, setText, submit, quickInvestigate, busy, inputRef,
-}: {
+}: Readonly<{
   text: string;
   setText: (s: string) => void;
   submit: () => void;
   quickInvestigate: () => void;
   busy: boolean;
   inputRef: React.RefObject<HTMLInputElement | null>;
-}) {
+}>) {
   const setApprovalOpen = useStore((s) => s.setApprovalOpen);
   const snap = useStore((s) => s.snapshot);
   const pending = snap?.convoys.find((c) => c.recommendation?.approval_required && !c.recommendation.approved_ts);

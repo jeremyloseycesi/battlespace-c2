@@ -71,7 +71,7 @@ class World {
   ingestDetection(det: Detection) {
     // Materialize a track for live AIS contacts (keyed by MMSI).
     const mmsi = det.raw && (det.raw as Record<string, unknown>).mmsi;
-    const key = mmsi ? `ais-${mmsi}` : `det-${det.id}`;
+    const key = mmsi ? `ais-${String(mmsi)}` : `det-${det.id}`;
     const existing = this.state.tracks.get(key);
     if (existing) {
       existing.lat = det.lat;
@@ -92,7 +92,7 @@ class World {
         confidence: 0.95,
         affiliation: "NEUTRAL",
         contributing_sensors: ["ais"],
-        label: ((det.raw as Record<string, unknown>).ship as string) ?? `MMSI ${mmsi}`,
+        label: ((det.raw as Record<string, unknown>).ship as string) ?? `MMSI ${String(mmsi)}`,
         history: [{ lat: det.lat, lon: det.lon, ts: det.ts }],
       });
     }

@@ -21,9 +21,7 @@
   --hostile:  #ef4444;
   --unknown:  #f5a524;
   --neutral:  #8aa1b2;
-}
 
-@theme inline {
   --color-background: var(--bg);
   --color-foreground: var(--fg);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
